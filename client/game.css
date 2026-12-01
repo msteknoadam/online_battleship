@@ -1,79 +1,125 @@
-body * {
-	margin: 0;
-}
+/* Game page – loaded after style.css */
 
 body {
-	text-align: center;
-}
-
-.onlineHolder {
-	position: absolute;
-	top: 0;
-	right: 0;
-	border: 2px black solid;
-	border-radius: 5px;
-	font-size: 20px;
-	padding: 5px;
-	background: white;
-}
-
-.footer {
-	position: absolute;
-	top: 0;
-	left: 0;
-	padding: 5px;
-	font-size: 14px;
-	border: 2px black solid;
-	border-radius: 5px;
-	text-align: center;
-	background-color: white;
-}
-
-@media (max-width: 1200px) {
-	.onlineHolder {
-		display: none;
-	}
-	.footer {
-		display: none;
-	}
-}
-
-table {
-	font-family: arial, sans-serif;
-	border-collapse: collapse;
-	table-layout: fixed;
-	width: 95%;
-	margin: 25px 2.5%;
-}
-
-table:first-child {
-	margin: 35px 2.5%;
-}
-
-td,
-th {
-	border: 1px solid #dddddd;
-	text-align: center;
-	padding: 8px;
-}
-
-tr:nth-child(even) :first-child,
-tr:first-child :nth-child(even) {
-	background-color: #dddddd;
+	flex-direction: row;
+	flex-wrap: wrap;
+	justify-content: center;
+	align-content: flex-start;
+	column-gap: 40px;
+	row-gap: 24px;
 }
 
 .topbar {
 	width: 100%;
-	height: 25px;
+	display: flex;
+	flex-wrap: wrap;
 	align-items: center;
-	align-content: center;
-	align-self: center;
-	text-align: center;
+	justify-content: center;
+	gap: 12px;
+	margin-bottom: 16px;
 }
 
+.statusHolder {
+	display: inline-flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 6px 12px;
+	max-width: 720px;
+	padding: 10px 18px;
+	font-size: 14px;
+	color: var(--muted);
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+}
+
+.status {
+	color: var(--text);
+	font-weight: 600;
+}
+
+.confirmButton {
+	padding: 6px 14px;
+}
+
+/* Boards */
+table {
+	width: min(440px, 100%);
+	margin-top: 28px;
+	border-collapse: separate;
+	border-spacing: 0;
+	table-layout: fixed;
+	background: var(--surface);
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	overflow: visible;
+}
+
+th {
+	padding: 6px 0;
+	font-size: 11px;
+	font-weight: 600;
+	color: var(--muted);
+}
+
+/* Corner cell holds the board title: hide its text and show a label above the board */
+.row0 th:first-child {
+	position: relative;
+	font-size: 0;
+}
+
+.row0 th:first-child::after {
+	position: absolute;
+	left: 0;
+	top: -30px;
+	white-space: nowrap;
+	font-size: 12px;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	color: var(--muted);
+}
+
+.playTable .row0 th:first-child::after {
+	content: "Your fleet";
+}
+
+.predictionTable .row0 th:first-child::after {
+	content: "Enemy waters";
+}
+
+td {
+	padding: 0;
+	border-top: 1px solid var(--border);
+	border-left: 1px solid var(--border);
+	background: var(--surface);
+	transition: background 0.15s;
+}
+
+td button {
+	display: block;
+	width: 100%;
+	aspect-ratio: 1;
+	padding: 0;
+	font-size: 9px;
+	font-weight: 500;
+	color: transparent;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+td button:hover {
+	color: var(--accent);
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+/* Non-interactive boards / cells */
 body.waiting table button,
 body.noPicksLeft table tr td:not([class*="picked"]) button,
-body.finished table button,
 body.finished table button,
 body.picking table.predictionTable button,
 body.pickSuccessful table button,
@@ -81,27 +127,51 @@ body.started table.playTable button,
 body.started.noTurn table.predictionTable button,
 body.started table.predictionTable .bombed button {
 	pointer-events: none;
-	color: grey;
+	cursor: default;
 }
 
+body.started.noTurn table.predictionTable,
+body.waiting table {
+	opacity: 0.6;
+}
+
+/* Ships */
 body.picking table.playTable .picked,
 body.noPicksLeft table.playTable .picked,
 body.started table.playTable .picked,
 body.finished table.playTable .picked,
 body.pickSuccessful table.playTable .picked {
-	background-color: orange;
+	background-color: var(--ship);
 }
 
+/* Good for you: you hit them / they missed you */
 body.started table.predictionTable .bombed.hit,
 body.finished table.predictionTable .bombed.hit,
 body.finished table.playTable .bombed.miss,
 body.started table.playTable .bombed.miss {
-	background-color: green;
+	background-color: var(--miss);
 }
 
+/* Bad for you: you missed / they hit you */
 body.started table.predictionTable .bombed.miss,
 body.finished table.predictionTable .bombed.miss,
 body.finished table.playTable .bombed.hit,
 body.started table.playTable .bombed.hit {
-	background-color: red;
+	background-color: var(--hit);
+}
+
+td.bombed button::after {
+	content: "";
+	display: block;
+	width: 28%;
+	aspect-ratio: 1;
+	margin: auto;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.85);
+}
+
+td.bombed button {
+	display: flex;
+	align-items: center;
+	font-size: 0;
 }

@@ -35,18 +35,7 @@ export const insertToArray = (arr: Array<any>, index: number, newItem: any) => [
 
 export const error = (error: string) => {
 	let errorBox = document.createElement("div");
-	errorBox.style.zIndex = "1";
-	errorBox.style.width = "50%";
-	errorBox.style.height = "10%";
-	errorBox.style.position = "absolute";
-	errorBox.style.top = "10px";
-	errorBox.style.left = "50%";
-	errorBox.style.transform = "translateX(-50%)";
-	errorBox.style.border = "2px black solid";
-	errorBox.style.borderRadius = "4px";
-	errorBox.style.background = "#FFFFFF";
-	errorBox.style.fontSize = "30px";
-	errorBox.style.textAlign = "center";
+	errorBox.className = "toast";
 	errorBox.innerText = error;
 	errorBox.onclick = () => {
 		if (errorBox) {
