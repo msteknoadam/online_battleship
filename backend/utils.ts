@@ -1,7 +1,16 @@
 import { Request, Response } from "express";
 import { readFile, statSync } from "fs";
-import { join } from "path";
+import { join, resolve, sep } from "path";
+import type { Namespace } from "socket.io";
+import type { Session, SessionData } from "express-session";
 import * as types from "../typings";
+
+declare module "http" {
+	interface IncomingMessage {
+		// Set by the express-session middleware attached via io.engine.use()
+		session: Session & Partial<SessionData>;
+	}
+}
 
 type colorTypes = "red" | "yellow" | "green" | "black";
 
@@ -45,8 +54,17 @@ export const sendClientPage = (
 	});
 };
 
+const escapeHtml = (text: string) =>
+	text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 export const error404 = (req: Request, res: Response) => {
-	sendClientPage(res, "404.html", 404, (html) => html.replace("{{ req.path }}", req.path));
+	sendClientPage(res, "404.html", 404, (html) => html.replace("{{ req.path }}", escapeHtml(req.path)));
+};
+
+/** Resolves a request path inside the client directory; returns null if it escapes it. */
+export const resolveClientFile = (requestPath: string): string | null => {
+	const filePath = resolve(clientDir, "." + sep + requestPath);
+	return filePath.startsWith(clientDir + sep) ? filePath : null;
 };
 
 export const error401 = (req: Request, res: Response) => {
@@ -67,15 +85,14 @@ export const makeid = (length: number = 15) => {
 	return result;
 };
 
-export const emitClientSideGame = (activeGame: types.activeGame, gameSocket: SocketIO.Namespace) => {
-	for (let socketId in gameSocket.connected) {
-		const socket = gameSocket.connected[socketId];
+export const emitClientSideGame = (activeGame: types.activeGame, gameSocket: Namespace) => {
+	gameSocket.sockets.forEach((socket) => {
 		const user = socket.request.session.id === activeGame.userA.uid ? "userA" : "userB";
 		const clientSideGame = { ...activeGame };
 		if (user === "userA") delete clientSideGame.userB;
 		else delete clientSideGame.userA;
 		socket.emit("currentGame", clientSideGame);
-	}
+	});
 };
 
 export const coloredConsoleLog = (text: string, color: colorTypes = "black") => {

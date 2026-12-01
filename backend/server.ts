@@ -1,5 +1,5 @@
 import express from "express";
-import socketio from "socket.io";
+import { Server, Namespace } from "socket.io";
 import * as http from "http";
 import * as path from "path";
 import * as fs from "fs";
@@ -42,14 +42,13 @@ const sessionMiddleware = session({
 });
 app.use(sessionMiddleware);
 const server = http.createServer(app);
-const io = socketio(server);
-io.use((socket, next) => {
-	sessionMiddleware(socket.request, {} as any, next);
-});
+const io = new Server(server);
+// Share the express session with Socket.IO (applies to every namespace).
+io.engine.use(sessionMiddleware);
 let onlineSessions: string[] = [];
 
 const activeGames: types.activeGames = {};
-const gameSockets: { [s: string]: socketio.Namespace } = {};
+const gameSockets: { [s: string]: Namespace } = {};
 const playingUsers: types.playingUsers = {};
 
 setInterval(() => {
@@ -249,10 +248,12 @@ app.get("/", (req, res) => {
 	else res.send(`<script>location.href = location.origin + '/game/${playingUsers[req.session.id]}'</script>`);
 });
 
-app.get("/game/*", (req, res) => {
+app.get("/game/*rest", (req, res) => {
 	const requestedGame = req.path.replace("/game/", "");
 	if (requestedGame.includes(".")) {
-		res.sendFile(path.join(__dirname, "..", "client", requestedGame));
+		const filePath = utils.resolveClientFile(requestedGame);
+		if (filePath) res.sendFile(filePath);
+		else utils.error404(req, res);
 	} else {
 		if (!activeGames[requestedGame]) utils.error404(req, res);
 		else if (
@@ -266,16 +267,17 @@ app.get("/game/*", (req, res) => {
 	}
 });
 
-app.get("*.ts", (req, res) => {
+app.get(/\.ts$/, (req, res) => {
 	utils.sendOpenSourcePage(req, res);
 });
 
-app.get("/node_modules*", (req, res) => {
+app.get(/^\/node_modules/, (req, res) => {
 	utils.sendOpenSourcePage(req, res);
 });
 
-app.get("*", (req, res) => {
-	const filePath = path.join(__dirname, "..", "client", req.path);
+app.get("/{*rest}", (req, res) => {
+	const filePath = utils.resolveClientFile(req.path);
+	if (!filePath) return utils.error404(req, res);
 	fs.exists(filePath, (exists) => {
 		if (exists) res.sendFile(filePath);
 		else utils.error404(req, res);
@@ -383,6 +385,8 @@ io.on("connection", (socket) => {
 	});
 });
 
-server.listen(PORT, () => {
-	console.log(`Listening on *:${PORT}`);
+// Set HOST=127.0.0.1 to only accept connections from a local reverse proxy.
+const HOST = process.env.HOST;
+server.listen(Number(PORT), HOST, () => {
+	console.log(`Listening on ${HOST || "*"}:${PORT}`);
 });

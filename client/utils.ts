@@ -1,3 +1,4 @@
+import type { Socket } from "socket.io-client";
 import * as types from "../typings";
 
 export const setCookie = (
@@ -54,7 +55,7 @@ export const error = (error: string) => {
 
 export const addJoinGameButton = (
 	gameId: string,
-	socket: SocketIOClient.Socket
+	socket: Socket
 ) => {
 	const joinButton = document.createElement("button");
 	joinButton.innerText = `Join Game #${gameId}`;

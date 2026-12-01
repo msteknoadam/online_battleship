@@ -1,17 +1,17 @@
 declare global {
 	interface Window {
-		socket: SocketIOClient.Socket;
-		io: SocketIOClientStatic;
+		socket: Socket;
+		io: typeof io;
 		utils: any;
 	}
 }
 
-import * as io from "socket.io-client";
+import { io, Socket } from "socket.io-client";
 import * as utils from "./utils";
 import * as types from "../typings";
 
 const socket = io("//" + window.location.host, {
-	query: "session_id=" + utils.getCookie("USERDATA")
+	query: { session_id: utils.getCookie("USERDATA") },
 });
 window.socket = socket;
 window.io = io;

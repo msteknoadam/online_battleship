@@ -1,17 +1,17 @@
 declare global {
 	interface Window {
-		socket: SocketIOClient.Socket;
+		socket: Socket;
 	}
 }
 
-import * as io from "socket.io-client";
+import { io, Socket } from "socket.io-client";
 import * as utils from "./utils";
 import * as types from "../typings";
 import * as CONFIG from "../gameConfig";
 import { launchConfetti } from "./confetti";
 
 const socket = io("//" + window.location.host, {
-	query: "session_id=" + utils.getCookie("USERDATA")
+	query: { session_id: utils.getCookie("USERDATA") },
 });
 
 const getPickedBoxIds = () =>
@@ -50,7 +50,7 @@ const updatePickingStatus = (statusText: HTMLSpanElement) => {
 const gameSocket = io(
 	"//" + window.location.host + `/${location.pathname.replace("/game/", "")}`,
 	{
-		query: "session_id=" + utils.getCookie("USERDATA")
+		query: { session_id: utils.getCookie("USERDATA") },
 	}
 );
 

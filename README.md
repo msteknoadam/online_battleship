@@ -3,7 +3,7 @@ Trying to build an online battleship 1v1 game using NodeJS
 
 # First Time Install
 In order to run the server in your local, you first need to install these: 
- - Node.JS (v10+)
+ - Node.JS (v20+, see `.nvmrc`)
  - yarn
 
 When you have installed the required things, just run these commands:
