@@ -9,6 +9,10 @@ import * as utils from "./utils";
 import * as types from "../typings";
 import * as CONFIG from "../gameConfig";
 import { launchConfetti } from "./confetti";
+import { initializeSound } from "./effects";
+
+initializeSound();
+let hasReceivedGame = false;
 
 const socket = io("//" + window.location.host, {
 	query: { session_id: utils.getCookie("USERDATA") },
@@ -80,17 +84,16 @@ gameSocket.on("pickSuccessful", () => {
 	utils.removeButtonIfExists(".confirmButton");
 });
 
-gameSocket.on("currentGame", (activeGame: types.activeGame) => {
+gameSocket.on("disconnect", () => {
+	hasReceivedGame = false;
+});
+
+gameSocket.on("currentGame", (activeGame: types.clientSideGame) => {
 	// console.log(activeGame);
 	const statusText = <HTMLSpanElement>(
 		document.querySelector(".topbar .status")
 	);
-	let user: "userA" | "userB";
-	Object.keys(activeGame).forEach((key: "userA" | "userB" | "state") => {
-		if (key !== "state") {
-			user = key;
-		}
-	});
+	const user = activeGame.userA ? "userA" : "userB";
 	if (activeGame.state === "WAITING") {
 		statusText.innerText = "Waiting for some opponent to join.";
 		document.body.className = "waiting";
@@ -114,8 +117,8 @@ gameSocket.on("currentGame", (activeGame: types.activeGame) => {
 		}
 	} else if (activeGame.state === "STARTED") {
 		utils.placeAlreadyPicked(activeGame[user].ships);
-		utils.placeAlreadyBombed(activeGame[user].bombarded);
-		utils.placeAlreadyPredicted(activeGame[user].predicted);
+		utils.placeAlreadyBombed(activeGame[user].bombarded, hasReceivedGame);
+		utils.placeAlreadyPredicted(activeGame[user].predicted, hasReceivedGame);
 		utils.removeButtonIfExists(".confirmButton");
 		if (activeGame[user].turn) {
 			document.body.className = "started turn";
@@ -134,9 +137,10 @@ gameSocket.on("currentGame", (activeGame: types.activeGame) => {
 				};
 			});
 	} else if (activeGame.state === "FINISHED") {
+		utils.placeAlreadyBombed(activeGame[user].bombarded, hasReceivedGame);
+		utils.placeAlreadyPredicted(activeGame[user].predicted, hasReceivedGame);
 		utils.placeAlreadyPicked(activeGame[user].ships);
-		utils.placeAlreadyBombed(activeGame[user].bombarded);
-		utils.placeAlreadyPredicted(activeGame[user].predicted);
+		utils.placeAlreadyPicked(activeGame.opponentShips || {}, ".predictionTable");
 		utils.setGameEnded(
 			activeGame[user].won
 				? "Congratulations! You won!"
@@ -145,6 +149,7 @@ gameSocket.on("currentGame", (activeGame: types.activeGame) => {
 		document.body.className = "finished";
 		if (activeGame[user].won) launchConfetti();
 	}
+	hasReceivedGame = true;
 });
 
 gameSocket.on("gameEnded", (message?: string) => {

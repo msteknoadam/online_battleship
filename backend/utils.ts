@@ -87,10 +87,17 @@ export const makeid = (length: number = 15) => {
 
 export const emitClientSideGame = (activeGame: types.activeGame, gameSocket: Namespace) => {
 	gameSocket.sockets.forEach((socket) => {
-		const user = socket.request.session.id === activeGame.userA.uid ? "userA" : "userB";
-		const clientSideGame = { ...activeGame };
-		if (user === "userA") delete clientSideGame.userB;
-		else delete clientSideGame.userA;
+		const sessionId = socket.request.session.id;
+		if (sessionId !== activeGame.userA.uid && sessionId !== activeGame.userB.uid) return;
+		const user = sessionId === activeGame.userA.uid ? "userA" : "userB";
+		const otherUser = user === "userA" ? "userB" : "userA";
+		const clientSideGame: types.clientSideGame = {
+			state: activeGame.state,
+			[user]: activeGame[user],
+		};
+		if (activeGame.state === "FINISHED") {
+			clientSideGame.opponentShips = activeGame[otherUser].ships;
+		}
 		socket.emit("currentGame", clientSideGame);
 	});
 };
