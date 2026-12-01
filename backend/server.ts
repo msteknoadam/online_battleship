@@ -98,11 +98,12 @@ const createGame = (creatorUserid: string) => {
 				// console.log(socket.request.session.id);
 				utils.emitClientSideGame(activeGame, gameNsp);
 				socket.on("setPlacement", (pickedButtons: types.pickedButtons) => {
-					if (Object.keys(pickedButtons).length !== CONFIG.placesToPick) {
-						socket.emit(
-							"clientError",
-							`Couldn't set your ship placements since there is a misconfiguration on your placements. Please refresh the page and try again.`
-						);
+					const fleetError =
+						pickedButtons && typeof pickedButtons === "object"
+							? CONFIG.validateFleet(Object.keys(pickedButtons))
+							: "Invalid placements.";
+					if (fleetError) {
+						socket.emit("clientError", `Couldn't set your ship placements. ${fleetError}`);
 						logger.info(
 							`Warning: User ${socket.request.session.id}${
 								utils.getUsername(userList, socket.request.session.id)

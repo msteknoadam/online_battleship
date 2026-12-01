@@ -8,11 +8,44 @@ import * as io from "socket.io-client";
 import * as utils from "./utils";
 import * as types from "../typings";
 import * as CONFIG from "../gameConfig";
+import { launchConfetti } from "./confetti";
 
 const socket = io("//" + window.location.host, {
 	query: "session_id=" + utils.getCookie("USERDATA")
 });
-let placeToPick = CONFIG.placesToPick;
+
+const getPickedBoxIds = () =>
+	Array.prototype.map.call(
+		document.querySelectorAll(".playTable .picked button"),
+		(button: HTMLButtonElement) => button.innerText
+	) as string[];
+
+const updatePickingStatus = (statusText: HTMLSpanElement) => {
+	utils.removeButtonIfExists(".confirmButton");
+	const pickedBoxIds = getPickedBoxIds();
+	const placeToPick = CONFIG.placesToPick - pickedBoxIds.length;
+	if (placeToPick > 0) {
+		document.body.className = "picking";
+		statusText.innerText = `${CONFIG.fleetRuleText} ${placeToPick} more ${placeToPick === 1 ? "box" : "boxes"} to pick.`;
+		return;
+	}
+	document.body.className = "noPicksLeft";
+	const fleetError = CONFIG.validateFleet(pickedBoxIds);
+	if (fleetError) {
+		statusText.innerText = `${fleetError} Click a picked box to remove it.`;
+		return;
+	}
+	statusText.innerText = "Fleet looks good! Confirm your placements.";
+	const confirmButton = document.createElement("button");
+	confirmButton.innerText = "Confirm Placements";
+	confirmButton.className = "confirmButton";
+	confirmButton.onclick = () => {
+		const pickedButtons: types.pickedButtons = {};
+		pickedBoxIds.forEach((boxId) => (pickedButtons[boxId] = "miss"));
+		gameSocket.emit("setPlacement", pickedButtons);
+	};
+	statusText.parentElement.appendChild(confirmButton);
+};
 
 const gameSocket = io(
 	"//" + window.location.host + `/${location.pathname.replace("/game/", "")}`,
@@ -69,74 +102,13 @@ gameSocket.on("currentGame", (activeGame: types.activeGame) => {
 			statusText.innerText = `Your ship placements are confirmed. Please wait until your opponent confirms aswell.`;
 			document.body.className = "pickSuccessful";
 		} else {
-			statusText.innerText = `Pick places of your ships. You need to choose ${placeToPick} more boxes.`;
-			document.body.className = "picking";
+			updatePickingStatus(statusText);
 			document.body
-				.querySelectorAll("table.playTable button:not([class=picked])")
+				.querySelectorAll("table.playTable button")
 				.forEach((button: HTMLButtonElement) => {
-					/**
-					 * TODO: Make t only allow to select just like battleship game,
-					 * so there should be 3x1, 3x1, 4x1 and 5x1 ships instead of just 1x1 ships.
-					 */
 					button.onclick = () => {
-						if (button.parentElement.classList.contains("picked")) {
-							button.parentElement.classList.remove("picked");
-							if (placeToPick === 0) {
-								utils.removeButtonIfExists(".confirmButton");
-								document.body.className = "picking";
-							}
-							placeToPick++;
-							statusText.innerText = `Pick places of your ships. You need to choose ${placeToPick} more boxes.`;
-						} else {
-							button.parentElement.classList.add("picked");
-							placeToPick--;
-							if (placeToPick === 0) {
-								const confirmButton = document.createElement(
-									"button"
-								);
-								confirmButton.innerText =
-									"Click to Confirm Your Placements";
-								confirmButton.className = "confirmButton";
-								confirmButton.onclick = () => {
-									const pickedButtons: types.pickedButtons = {};
-									document
-										.querySelectorAll(".picked button")
-										.forEach(
-											(
-												pickedButton: HTMLButtonElement
-											) => {
-												if (
-													utils.boxIdRegex.test(
-														pickedButton.innerText
-													)
-												) {
-													pickedButtons[
-														pickedButton.innerText
-													] = "miss";
-												} else {
-													utils.error(
-														`Unidentified boxId: ${
-															pickedButton.innerText
-														}`
-													);
-												}
-											}
-										);
-									gameSocket.emit(
-										"setPlacement",
-										pickedButtons
-									);
-								};
-								statusText.innerText =
-									"Waiting for you to confirm your placements.";
-								statusText.parentElement.appendChild(
-									confirmButton
-								);
-								document.body.className = "noPicksLeft";
-							} else {
-								statusText.innerText = `Pick places of your ships. You need to choose ${placeToPick} more boxes.`;
-							}
-						}
+						button.parentElement.classList.toggle("picked");
+						updatePickingStatus(statusText);
 					};
 				});
 		}
@@ -171,6 +143,7 @@ gameSocket.on("currentGame", (activeGame: types.activeGame) => {
 				: "The other user won the game. You lost!"
 		);
 		document.body.className = "finished";
+		if (activeGame[user].won) launchConfetti();
 	}
 });
 
