@@ -144,6 +144,26 @@ body.pickSuccessful table.playTable .picked {
 	background-color: var(--ship);
 }
 
+/* Keep coordinate text intact for placement; show ships as an overlay. */
+.playTable .picked:not(.bombed) button {
+	position: relative;
+	font-size: 0;
+}
+
+.playTable .picked:not(.bombed) button::after {
+	content: "🚢";
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+	font-size: clamp(16px, 3.8vw, 26px);
+	line-height: 1;
+	color: var(--text);
+	pointer-events: none;
+}
+
 /* Good for you: you hit them / they missed you */
 body.started table.predictionTable .bombed.hit,
 body.finished table.predictionTable .bombed.hit,
