@@ -1,5 +1,5 @@
 import { Request, Response } from "express";
-import { readFile } from "fs";
+import { readFile, statSync } from "fs";
 import { join } from "path";
 import * as types from "../typings";
 
@@ -12,25 +12,49 @@ const colors: { [c in colorTypes]: string } = {
 	black: "\x1B[39m",
 };
 
-export const error404 = (req: Request, res: Response) => {
-	readFile(join(__dirname, "..", "client", "404.html"), (err, data) => {
-		if (err) res.sendStatus(500);
-		res.status(404).send(data.toString().replace("{{ req.path }}", req.path));
+const clientDir = join(__dirname, "..", "client");
+
+/**
+ * Appends ?v=<file mtime> to local .js/.css references, so browsers (and Cloudflare's
+ * browser cache TTL) fetch fresh copies after every deploy instead of stale cached ones.
+ */
+export const versionAssets = (html: string) =>
+	html.replace(/(src|href)="((?:\.?\/)?)([\w.-]+\.(?:js|css))"/g, (match, attr, prefix, file) => {
+		try {
+			const version = Math.round(statSync(join(clientDir, file)).mtimeMs).toString(36);
+			return `${attr}="${prefix}${file}?v=${version}"`;
+		} catch (e) {
+			return match;
+		}
 	});
+
+/** Sends an HTML page with versioned asset links; the page itself is always revalidated. */
+export const sendHtml = (res: Response, html: string, status: number = 200) => {
+	res.status(status).set("Cache-Control", "no-cache").send(versionAssets(html));
+};
+
+export const sendClientPage = (
+	res: Response,
+	file: string,
+	status: number = 200,
+	transform: (html: string) => string = (html) => html
+) => {
+	readFile(join(clientDir, file), (err, data) => {
+		if (err) return res.sendStatus(500);
+		sendHtml(res, transform(data.toString()), status);
+	});
+};
+
+export const error404 = (req: Request, res: Response) => {
+	sendClientPage(res, "404.html", 404, (html) => html.replace("{{ req.path }}", req.path));
 };
 
 export const error401 = (req: Request, res: Response) => {
-	readFile(join(__dirname, "..", "client", "401.html"), (err, data) => {
-		if (err) res.sendStatus(500);
-		res.status(401).send(data.toString());
-	});
+	sendClientPage(res, "401.html", 401);
 };
 
 export const sendOpenSourcePage = (req: Request, res: Response) => {
-	readFile(join(__dirname, "..", "client", "openSource.html"), (err, data) => {
-		if (err) res.sendStatus(500);
-		res.send(data.toString());
-	});
+	sendClientPage(res, "openSource.html");
 };
 
 export const makeid = (length: number = 15) => {

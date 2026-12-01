@@ -245,7 +245,7 @@ const endGame = (gameId: string, userAuid: string, userBuid?: string) => {
 };
 
 app.get("/", (req, res) => {
-	if (!playingUsers[req.session.id]) res.sendFile(path.join(__dirname, "..", "client", "index.html"));
+	if (!playingUsers[req.session.id]) utils.sendClientPage(res, "index.html");
 	else res.send(`<script>location.href = location.origin + '/game/${playingUsers[req.session.id]}'</script>`);
 });
 
@@ -261,10 +261,7 @@ app.get("/game/*", (req, res) => {
 		)
 			utils.error401(req, res);
 		else {
-			fs.readFile(path.join(__dirname, "..", "client", "game.html"), (err, data) => {
-				if (err) res.sendStatus(500);
-				else res.send(data.toString().replace("{{ gameId }}", requestedGame));
-			});
+			utils.sendClientPage(res, "game.html", 200, (html) => html.replace("{{ gameId }}", requestedGame));
 		}
 	}
 });
