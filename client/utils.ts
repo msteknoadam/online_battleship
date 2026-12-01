@@ -1,5 +1,6 @@
 import type { Socket } from "socket.io-client";
 import * as types from "../typings";
+import { showShotEffect } from "./effects";
 
 export const setCookie = (
 	cname: string,
@@ -73,15 +74,18 @@ export const setGameEnded = (optionalMessage: string = "") => {
 	);
 	statusText.innerText = `${optionalMessage} The game has ended. You can now leave this page.`;
 	document.body.className = "finished";
-	(<HTMLButtonElement>(
-		document.body.querySelector(".leaveGame")
-	)).onclick = () => (location.href = location.origin);
+	removeButtonIfExists(".confirmButton");
+	const leaveButton = document.querySelector<HTMLButtonElement>(".leaveGame");
+	if (leaveButton) leaveButton.onclick = () => (location.href = location.origin);
 };
 
-export const placeAlreadyPicked = (pickedShips: types.pickedButtons) => {
+export const placeAlreadyPicked = (pickedShips: types.pickedButtons, tableSelector = ".playTable") => {
 	Object.keys(pickedShips).forEach((boxId: string) => {
-		const el = document.querySelector(`.playTable .boxtd${boxId}`);
+		const el = document.querySelector(`${tableSelector} .boxtd${boxId}`);
+		if (!el) return;
 		el.classList.add("picked");
+		const button = el.querySelector("button");
+		button.setAttribute("aria-label", `${boxId}: ship${el.classList.contains("hit") ? " (hit)" : ""}`);
 	});
 };
 
@@ -96,18 +100,19 @@ export const setOnlineCount = (onlineCount: number) => {
 	)).innerText = `${onlineCount}`;
 };
 
-export const placeAlreadyBombed = (bombedPlaces: types.pickedButtons) => {
-	Object.keys(bombedPlaces).forEach((boxId: string) => {
-		const el = document.querySelector(`.playTable .boxtd${boxId}`);
-		el.classList.add("bombed");
-		el.classList.add(bombedPlaces[boxId]);
+const placeShots = (tableSelector: string, shots: types.pickedButtons, animate: boolean) => {
+	Object.keys(shots).forEach((boxId) => {
+		const el = document.querySelector(`${tableSelector} .boxtd${boxId}`);
+		if (!el) return;
+		const isNewShot = !el.classList.contains("bombed");
+		el.classList.add("bombed", shots[boxId]);
+		el.querySelector("button").setAttribute("aria-label", `${boxId}: ${shots[boxId]}`);
+		if (animate && isNewShot) showShotEffect(el, shots[boxId]);
 	});
 };
 
-export const placeAlreadyPredicted = (predictedPlaces: types.pickedButtons) => {
-	Object.keys(predictedPlaces).forEach((boxId: string) => {
-		const el = document.querySelector(`.predictionTable .boxtd${boxId}`);
-		el.classList.add("bombed");
-		el.classList.add(predictedPlaces[boxId]);
-	});
-};
+export const placeAlreadyBombed = (shots: types.pickedButtons, animate = false) =>
+	placeShots(".playTable", shots, animate);
+
+export const placeAlreadyPredicted = (shots: types.pickedButtons, animate = false) =>
+	placeShots(".predictionTable", shots, animate);

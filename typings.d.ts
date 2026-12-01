@@ -23,6 +23,14 @@ export type activeGames = {
 	[s: string]: activeGame;
 };
 
+// Each player receives only their own state until the match is finished.
+export type clientSideGame = {
+	state: activeGame["state"];
+	userA?: gamePlayer;
+	userB?: gamePlayer;
+	opponentShips?: pickedButtons;
+};
+
 export type playingUsers = {
 	[s: string]: string;
 };

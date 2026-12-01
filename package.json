@@ -5,6 +5,7 @@
 	"description": "Trying to build an online battleship 1v1 game using NodeJS",
 	"main": "backend.ts",
 	"scripts": {
+		"test": "node --test tests/*.test.cjs",
 		"postinstall": "yarn install:frontend",
 		"install:backend": "yarn install",
 		"install:frontend": "cd client && yarn install",

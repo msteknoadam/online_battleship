@@ -97,6 +97,10 @@ const createGame = (creatorUserid: string) => {
 				// console.log(socket.request.session.id);
 				utils.emitClientSideGame(activeGame, gameNsp);
 				socket.on("setPlacement", (pickedButtons: types.pickedButtons) => {
+					if (activeGame.state !== "PICKING") {
+						socket.emit("clientError", "Ship placements can only be changed before the game starts.");
+						return;
+					}
 					const fleetError =
 						pickedButtons && typeof pickedButtons === "object"
 							? CONFIG.validateFleet(Object.keys(pickedButtons))
@@ -145,6 +149,10 @@ const createGame = (creatorUserid: string) => {
 					}
 				});
 				socket.on("bombCoordinate", (coordinate: string) => {
+					if (activeGame.state !== "STARTED") {
+						socket.emit("clientError", "You can only fire while the game is in progress.");
+						return;
+					}
 					if (utils.boxIdRegex.test(coordinate)) {
 						if (activeGame[user].turn) {
 							if (!activeGame[user].predicted[coordinate]) {
@@ -361,8 +369,11 @@ io.on("connection", (socket) => {
 			const gameSocket = gameSockets[gameId];
 			const user = activeGames[gameId].userA.uid === socket.request.session.id ? "userA" : "userB";
 			const otherUser = user === "userA" ? "userB" : "userA";
-			gameSocket.emit("gameEnded", `User ${user} left the game.`);
 			activeGames[gameId].state = "FINISHED";
+			activeGames[gameId].userA.turn = false;
+			activeGames[gameId].userB.turn = false;
+			utils.emitClientSideGame(activeGames[gameId], gameSocket);
+			gameSocket.emit("gameEnded", `User ${user} left the game.`);
 			logger.info(
 				`Info: User #${activeGames[gameId][user].uid} and #${activeGames[gameId][otherUser].uid} successfully left the game #${gameId}`
 			);
