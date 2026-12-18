@@ -1,0 +1,42 @@
+# Online Battleship backend (web pages and Socket.IO) on 127.0.0.1:3000, behind nginx.
+# Runs as the unprivileged "battleship" user. Installed by deploy/setup-server.sh.
+[Unit]
+Description=Online Battleship
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=battleship
+Group=battleship
+WorkingDirectory=/opt/battleship/app
+# Types are checked when building (deploy/setup-server.sh), so ts-node only strips them: it starts
+# in about a second and uses less memory than checking them again on every start.
+Environment=NODE_ENV=production HOST=127.0.0.1 PORT=3000 TS_NODE_TRANSPILE_ONLY=true
+ExecStart=/opt/battleship/node/bin/node node_modules/ts-node/dist/bin.js backend/server.ts
+Restart=always
+RestartSec=3
+# Reads its own files and writes only its game logs (logs/ in the app folder).
+ReadWritePaths=/opt/battleship/app/logs
+UMask=0027
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectProc=invisible
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target
