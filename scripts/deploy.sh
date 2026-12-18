@@ -20,5 +20,5 @@ if [ "$(git rev-parse HEAD)" != "$(git rev-parse "origin/$branch")" ]; then
 fi
 
 # The setup files go over SSH into a fresh folder only root can read, and are removed afterwards.
-COPYFILE_DISABLE=1 tar --no-xattrs -C deploy -cf - setup-server.sh battleship.service |
+COPYFILE_DISABLE=1 tar --no-xattrs -C deploy -cf - setup-server.sh battleship.service nginx-site.conf |
   ssh "$host" "d=\$(mktemp -d) && tar --no-same-owner -C \"\$d\" -xf - && BRANCH='$branch' NODE_FROM='$node_from' bash \"\$d/setup-server.sh\"; s=\$?; rm -rf \"\$d\"; exit \$s"

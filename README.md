@@ -24,13 +24,14 @@ The live site runs on a Debian server as its own unprivileged `battleship` user 
  - `/opt/battleship/app`: this repo, checked out from GitHub and built there. It belongs to `battleship`.
  - `/opt/battleship/node`: the Node it runs on (with yarn), a copy only root can change.
  - `battleship.service` ([deploy/battleship.service](deploy/battleship.service)): a hardened systemd service that starts on boot and restarts on crashes, listening on `127.0.0.1:3000` behind nginx. It can write only to `/opt/battleship/app/logs`.
+ - The nginx site ([deploy/nginx-site.conf](deploy/nginx-site.conf)) passes requests to it and lets Socket.IO upgrade to WebSockets. Cloudflare sits in front.
 
 To deploy, push to `master`, then run:
 ```
 scripts/deploy.sh tekno-main
 ```
-It runs [deploy/setup-server.sh](deploy/setup-server.sh) on the server as root. The script pulls `master` from GitHub, then runs `yarn install`, type-checks the backend (`tsc --noEmit`) and builds the client as the `battleship` user. If all of that passes, it restarts the service. The restart takes about two seconds and ends games in progress, since they're only kept in memory. Add a branch name to deploy another branch: `scripts/deploy.sh tekno-main my-branch`.
+It runs [deploy/setup-server.sh](deploy/setup-server.sh) on the server as root. The script pulls `master` from GitHub, then runs `yarn install`, type-checks the backend (`tsc --noEmit`) and builds the client as the `battleship` user. If all of that passes, it updates the nginx site when it has changed (checked with `nginx -t` first) and restarts the service. The restart takes about two seconds and ends games in progress, since they're only kept in memory. Add a branch name to deploy another branch: `scripts/deploy.sh tekno-main my-branch`.
 
-On a new server, also give it a Node install (20 or newer, with yarn) to copy: `NODE_FROM=/root/.nvm/versions/node/v24.23.0 scripts/deploy.sh <ssh-host>`. Put nginx in front of `127.0.0.1:3000`.
+On a new server, also give it a Node install (20 or newer, with yarn) to copy: `NODE_FROM=/root/.nvm/versions/node/v24.23.0 scripts/deploy.sh <ssh-host>`. The nginx site uses the `goktug.dev` certificate in `/etc/ssl`.
 
 Logs: `journalctl -u battleship` for the service, and `/opt/battleship/app/logs/` for the game log.

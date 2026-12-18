@@ -2,8 +2,8 @@
 # Sets up or updates Online Battleship on a Debian server: a "battleship" system user with no
 # login, its own Node in /opt/battleship/node, the app checked out from GitHub and built in
 # /opt/battleship/app (that folder belongs to the battleship user, which also runs the build), and
-# a hardened systemd service that starts on boot. Safe to run again: scripts/deploy.sh runs it on
-# every deploy.
+# a hardened systemd service that starts on boot, with the nginx site in front of it. Safe to run
+# again: scripts/deploy.sh runs it on every deploy.
 #
 # Run as root, normally through scripts/deploy.sh. By hand:
 #   NODE_FROM=/root/.nvm/versions/node/v24.23.0 bash setup-server.sh
@@ -15,6 +15,7 @@ ROOT=/opt/battleship
 APP=$ROOT/app
 REPO=https://github.com/msteknoadam/online_battleship.git
 BRANCH=${BRANCH:-master}
+DOMAIN=battleship.goktug.dev
 src=$(cd "$(dirname "$0")" && pwd)
 cd /
 
@@ -68,6 +69,23 @@ as_battleship bash -euc '
 if [ "${BUILD_ONLY:-}" = 1 ]; then
   echo "Built. BUILD_ONLY=1, so the service was left as it is."
   exit 0
+fi
+
+echo "== nginx"
+site=/etc/nginx/sites-available/$DOMAIN
+if ! cmp -s "$src/nginx-site.conf" "$site"; then
+  previous=$(mktemp)
+  [ -f "$site" ] && cp "$site" "$previous"
+  install -m 644 "$src/nginx-site.conf" "$site"
+  ln -sfn "$site" "/etc/nginx/sites-enabled/$DOMAIN"
+  if ! nginx -t -q; then
+    echo "nginx rejected the new site, so the previous one is back in place." >&2
+    if [ -s "$previous" ]; then cat "$previous" > "$site"; else rm -f "$site" "/etc/nginx/sites-enabled/$DOMAIN"; fi
+    rm -f "$previous"
+    exit 1
+  fi
+  rm -f "$previous"
+  systemctl reload nginx
 fi
 
 echo "== Service"
