@@ -54,3 +54,17 @@ test("leaving a game also reveals both fleets without requiring a winner", () =>
 	assert.equal(game.userA.won, false);
 	assert.equal(game.userB.won, false);
 });
+
+test("the lobby lists only joinable games, without ships or player IDs", () => {
+	const { lobbyGames } = require("../backend/utils.ts");
+	const games = {
+		gWait: makeGame("WAITING"),
+		gPick: makeGame("PICKING"),
+		gPlay: makeGame("STARTED"),
+		gDone: makeGame("FINISHED"),
+	};
+	const lobby = lobbyGames(games);
+	assert.deepEqual(lobby, { gWait: { state: "WAITING" } });
+	const sent = JSON.stringify(lobby);
+	for (const secret of ["alice", "bob", "A1", "J10"]) assert.ok(!sent.includes(secret), `lobby leaks ${secret}`);
+});

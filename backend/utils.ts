@@ -102,6 +102,15 @@ export const emitClientSideGame = (activeGame: types.activeGame, gameSocket: Nam
 	});
 };
 
+/** The lobby's list of joinable games. Ships and player (session) IDs never leave the server. */
+export const lobbyGames = (activeGames: types.activeGames): types.lobbyGames => {
+	const lobby: types.lobbyGames = {};
+	Object.keys(activeGames).forEach((gameId) => {
+		if (activeGames[gameId].state === "WAITING") lobby[gameId] = { state: "WAITING" };
+	});
+	return lobby;
+};
+
 export const coloredConsoleLog = (text: string, color: colorTypes = "black") => {
 	console.log(`${colors[color]}${text}${colors.black}`);
 };

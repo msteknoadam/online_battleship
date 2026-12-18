@@ -56,7 +56,7 @@ socket.on("gameCreated", (gameId: string) => {
 	utils.addJoinGameButton(gameId, socket);
 });
 
-socket.on("activeGames", (activeGames: types.activeGames) => {
+socket.on("activeGames", (activeGames: types.lobbyGames) => {
 	Object.keys(activeGames).forEach(key => {
 		if (activeGames[key].state === "WAITING") {
 			utils.addJoinGameButton(key, socket);

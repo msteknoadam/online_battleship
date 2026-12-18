@@ -3,6 +3,7 @@ import { Server, Namespace } from "socket.io";
 import * as http from "http";
 import * as path from "path";
 import * as fs from "fs";
+import { randomBytes } from "crypto";
 import session from "express-session";
 import * as utils from "./utils";
 import * as types from "../typings";
@@ -34,7 +35,9 @@ const logger = createLogger({
 });
 const userList: Map<string, string> = new Map();
 const app = express();
-const secretKey = "TOTALLY_SECRET_XKCD";
+// Signs the session cookies. Sessions only live in memory and end with the process anyway, so a new
+// random secret on every start costs nothing, and nobody can sign a session cookie of their own.
+const secretKey = process.env.SESSION_SECRET || randomBytes(32).toString("hex");
 const sessionMiddleware = session({
 	secret: secretKey,
 	resave: false,
@@ -296,12 +299,8 @@ io.on("connection", (socket) => {
 	if (!onlineSessions.includes(socket.request.session.id)) onlineSessions.push(socket.request.session.id);
 	socket.emit("initialize", `Hello ${utils.getUsername(userList, socket.request.session.id)}`);
 
-	/**
-	 * TODO: Feels like this needs to be replaced with currentlyJoinableGames
-	 * so it doesn't iterate over every game and don't mess up with CPU, otherwise
-	 * it will be same like the trivia site in the end.
-	 */
-	socket.emit("activeGames", activeGames);
+	// Everyone gets this list, so it holds only the games waiting for a player: no ships, no player IDs.
+	socket.emit("activeGames", utils.lobbyGames(activeGames));
 	socket.emit("onlineCount", onlineSessions.length);
 
 	socket.on("createGame", () => {

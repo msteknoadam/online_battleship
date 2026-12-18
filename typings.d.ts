@@ -35,6 +35,11 @@ export type playingUsers = {
 	[s: string]: string;
 };
 
+// What every visitor sees in the lobby: the games waiting for a second player, and nothing else.
+export type lobbyGames = {
+	[s: string]: { state: "WAITING" };
+};
+
 export type pickedButtons = {
 	[s: string]: "hit" | "miss";
 };
